@@ -1,0 +1,75 @@
+{
+  "summary": {
+    "total_issues": 8,
+    "critical": 1,
+    "high": 2,
+    "medium": 3,
+    "low": 2
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "app.py",
+      "line_numbers": [5,6,7,8,9,10,11,12,13,14,15,16],
+      "original": "app = Flask(__name__)\n\n@app.route('/users')\ndef users():\n    return jsonify(get_all_users())\n\n@app.route('/orders')\ndef orders():\n    return jsonify(get_all_orders())\n\nif __name__ == '__main__':\n    app.run(debug=True)",
+      "updated": "def create_app():\n    \"\"\"Factory to create and configure the Flask application for testing and production.\"\"\"\n    app = Flask(__name__)\n    app.config['SECRET_KEY'] = SECRET_KEY\n    app.config['TESTING'] = False\n\n    @app.route('/health')\n    def health():\n        return jsonify({\"status\": \"ok\"})\n\n    @app.route('/users')\n    def users():\n        return jsonify(get_all_users())\n\n    @app.route('/orders')\n    def orders():\n        return jsonify(get_all_orders())\n\n    return app\n\napp = create_app()\n\nif __name__ == '__main__':\n    app.run(host=HOST, port=PORT, debug=FLASK_DEBUG)",
+      "fix_explanation": "Introduce an application factory, add a health endpoint, and make host/port/debug configurable via environment variables to improve testability and container friendliness."
+    },
+    {
+      "id": 2,
+      "file": "config.py",
+      "line_numbers": [1,2],
+      "original": "DATABASE_URL = \"sqlite:///my_database.db\"\nSECRET_KEY = \"super-secret-key\"",
+      "updated": "import os\n\nDATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///my_database.db')\nSECRET_KEY = os.getenv('SECRET_KEY', 'change-me')\nFLASK_DEBUG = os.getenv('FLASK_DEBUG', '0') == '1'\nHOST = os.getenv('HOST', '0.0.0.0')\nPORT = int(os.getenv('PORT', '5000'))",
+      "fix_explanation": "Load configuration from environment variables and avoid committing secrets in source code."
+    },
+    {
+      "id": 3,
+      "file": "database.py",
+      "line_numbers": [1,2,3,4,5,6,7,8,9,10,11,12,13],
+      "original": "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import sessionmaker\nfrom config import DATABASE_URL\n\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)\n\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()",
+      "updated": "import os\nfrom contextlib import contextmanager\nfrom sqlalchemy import create_engine\nfrom sqlalchemy.orm import sessionmaker\nfrom config import DATABASE_URL\n\nconnect_args = {}\nif DATABASE_URL.startswith('sqlite'):\n    connect_args = {\"check_same_thread\": False}\n\nengine = create_engine(DATABASE_URL, connect_args=connect_args)\nSessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)\n\n@contextmanager\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()\n\ndef init_db(base, engine_override=None, seed=True):\n    base.metadata.create_all(bind=engine_override or engine)\n    # seed minimal data if tables are empty...",
+      "fix_explanation": "Provide a context-managed session helper, sensible sessionmaker defaults for tests, SQLite connect args, and an init_db helper to create schema and seed test data. This prevents leaked sessions and makes testing reproducible."
+    },
+    {
+      "id": 4,
+      "file": "models.py",
+      "line_numbers": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],
+      "original": "from sqlalchemy import Column, Integer, String, Float\nfrom sqlalchemy.ext.declarative import declarative_base\n\nBase = declarative_base()\n\nclass User(Base):\n    __tablename__ = \"users\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    name = Column(String)\n    email = Column(String)\n\nclass Order(Base):\n    __tablename__ = \"orders\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    user_id = Column(Integer)\n    amount = Column(Float)",
+      "updated": "from sqlalchemy import Column, Integer, String, Float, ForeignKey\nfrom sqlalchemy.orm import declarative_base\n\nBase = declarative_base()\n\nclass User(Base):\n    __tablename__ = \"users\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    name = Column(String(100), nullable=False)\n    email = Column(String(200), nullable=False, unique=True)\n\n    def __repr__(self):\n        return f\"<User id={self.id} name={self.name!r}>\"\n\nclass Order(Base):\n    __tablename__ = \"orders\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    user_id = Column(Integer, ForeignKey(\"users.id\"), nullable=False)\n    amount = Column(Float, nullable=False)",
+      "fix_explanation": "Use the modern `declarative_base` import, add column lengths, nullability, uniqueness for email, and a foreign key for `Order.user_id` to enforce referential integrity."
+    },
+    {
+      "id": 5,
+      "file": "services/user_service.py",
+      "line_numbers": [4,5,6],
+      "original": "def get_all_users():\n    db = next(get_db())\n    return [{\"id\": u.id, \"name\": u.name, \"email\": u.email} for u in db.query(User).all()]",
+      "updated": "def get_all_users():\n    \"\"\"Return a list of users as dictionaries.\"\"\"\n    with get_db() as db:\n        users = db.query(User).all()\n        return [{\"id\": u.id, \"name\": u.name, \"email\": u.email} for u in users]",
+      "fix_explanation": "Use the context-managed `get_db()` to ensure sessions are always closed; avoid calling `next()` on the generator which prevented proper cleanup."
+    },
+    {
+      "id": 6,
+      "file": "services/order_service.py",
+      "line_numbers": [4,5,6],
+      "original": "def get_all_orders():\n    db = next(get_db())\n    return [{\"id\": o.id, \"user_id\": o.user_id, \"amount\": o.amount} for o in db.query(Order).all()]",
+      "updated": "def get_all_orders():\n    \"\"\"Return a list of orders as dictionaries.\"\"\"\n    with get_db() as db:\n        orders = db.query(Order).all()\n        return [{\"id\": o.id, \"user_id\": o.user_id, \"amount\": o.amount} for o in orders]",
+      "fix_explanation": "Same as users: use a context-managed session so connections are closed reliably."
+    },
+    {
+      "id": 7,
+      "file": "utils/helpers.py",
+      "line_numbers": [4,5],
+      "original": "def format_currency(amount):\n    return \"$\" + str(amount)",
+      "updated": "def format_currency(amount, symbol=\"$\"):\n    try:\n        return f\"{symbol}{float(amount):.2f}\"\n    except (TypeError, ValueError):\n        raise ValueError(\"amount must be a number\")",
+      "fix_explanation": "Return a consistent two-decimal currency format and raise an explicit error on invalid input."
+    },
+    {
+      "id": 8,
+      "file": "utils/validators.py",
+      "line_numbers": [1,2],
+      "original": "def is_email_valid(email):\n    return \"@\" in email",
+      "updated": "import re\n\n_EMAIL_RE = re.compile(r\"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$\")\n\ndef is_email_valid(email: str) -> bool:\n    if not isinstance(email, str):\n        return False\n    return bool(_EMAIL_RE.match(email))",
+      "fix_explanation": "Use a lightweight regular expression for email validation and handle non-string input safely."
+    }
+  ]
+}
