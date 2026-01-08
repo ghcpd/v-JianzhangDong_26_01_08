@@ -1,0 +1,99 @@
+{
+  "summary": {
+    "total_issues": 11,
+    "critical": 2,
+    "high": 3,
+    "medium": 4,
+    "low": 2
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "app.py",
+      "line_numbers": [11],
+      "original": "    app.run(debug=True)",
+      "updated": "    app.run(debug=False)",
+      "fix_explanation": "Disable Flask debug mode for safer production defaults, and load debug config from environment/config instead of hardcoding True."
+    },
+    {
+      "id": 2,
+      "file": "config.py",
+      "line_numbers": [1],
+      "original": "DATABASE_URL = \"sqlite:///my_database.db\"",
+      "updated": "import os\nDATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///my_database.db')",
+      "fix_explanation": "Allow overriding database URL via environment variables to avoid hardcoded values and improve configurability."
+    },
+    {
+      "id": 3,
+      "file": "config.py",
+      "line_numbers": [2],
+      "original": "SECRET_KEY = \"super-secret-key\"",
+      "updated": "import os\nSECRET_KEY = os.getenv('SECRET_KEY', None)\nif not SECRET_KEY:\n    raise RuntimeError('SECRET_KEY must be set in environment')",
+      "fix_explanation": "Do not hardcode secret keys; require them via environment variables and fail fast if missing."
+    },
+    {
+      "id": 4,
+      "file": "services/user_service.py",
+      "line_numbers": [1,2,4],
+      "original": "from database import get_db\nfrom models import User\n\ndef get_all_users():\n    db = next(get_db())\n    return [{\"id\": u.id, \"name\": u.name, \"email\": u.email} for u in db.query(User).all()]",
+      "updated": "from database import SessionLocal\nfrom models import User\n\ndef get_all_users():\n    with SessionLocal() as db:\n        return [{\"id\": u.id, \"name\": u.name, \"email\": u.email} for u in db.query(User).all()]",
+      "fix_explanation": "Replace generator-based session acquisition with context-managed sessions (SessionLocal) to ensure sessions are closed and not leaked."
+    },
+    {
+      "id": 5,
+      "file": "services/order_service.py",
+      "line_numbers": [1,2,4],
+      "original": "from database import get_db\nfrom models import Order\n\ndef get_all_orders():\n    db = next(get_db())\n    return [{\"id\": o.id, \"user_id\": o.user_id, \"amount\": o.amount} for o in db.query(Order).all()]",
+      "updated": "from database import SessionLocal\nfrom models import Order\n\ndef get_all_orders():\n    with SessionLocal() as db:\n        return [{\"id\": o.id, \"user_id\": o.user_id, \"amount\": o.amount} for o in db.query(Order).all()]",
+      "fix_explanation": "Use context-managed sessions to avoid leaving sessions open and to handle exceptions safely."
+    },
+    {
+      "id": 6,
+      "file": "models.py",
+      "line_numbers": [6,12],
+      "original": "    email = Column(String)\nclass Order(Base):\n    __tablename__ = \"orders\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    user_id = Column(Integer)\n    amount = Column(Float)",
+      "updated": "    email = Column(String, unique=True, nullable=False)\nfrom sqlalchemy import ForeignKey\nclass Order(Base):\n    __tablename__ = \"orders\"\n\n    id = Column(Integer, primary_key=True, index=True)\n    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)\n    amount = Column(Float, nullable=False)",
+      "fix_explanation": "Add constraints and foreign key relationships to improve data integrity and prevent inconsistent state."
+    },
+    {
+      "id": 7,
+      "file": "utils/validators.py",
+      "line_numbers": [1],
+      "original": "def is_email_valid(email):\n    return \"@\" in email",
+      "updated": "import re\nEMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')\n\ndef is_email_valid(email):\n    return bool(EMAIL_RE.match(email))",
+      "fix_explanation": "Replace naive string check with a simple regex for more accurate email validation."
+    },
+    {
+      "id": 8,
+      "file": "utils/helpers.py",
+      "line_numbers": [4],
+      "original": "def format_currency(amount):\n    return \"$\" + str(amount)",
+      "updated": "def format_currency(amount, currency='$'):\n    return f\"{currency}{amount:.2f}\"",
+      "fix_explanation": "Make currency formatting configurable and format amounts to two decimals."
+    },
+    {
+      "id": 9,
+      "file": "database.py",
+      "line_numbers": [1,3],
+      "original": "engine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine)",
+      "updated": "engine = create_engine(DATABASE_URL, connect_args={'check_same_thread': False} if 'sqlite' in DATABASE_URL else {})\nSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)",
+      "fix_explanation": "Provide safer defaults for SQLite concurrency and disable autocommit/autoflush for predictable transaction behavior."
+    },
+    {
+      "id": 10,
+      "file": "(project)",
+      "line_numbers": [],
+      "original": "No unit tests present",
+      "updated": "Add pytest-based unit tests for services and utilities",
+      "fix_explanation": "Add test coverage to detect regressions and ensure technical debt fixes work as intended."
+    },
+    {
+      "id": 11,
+      "file": "(project)",
+      "line_numbers": [],
+      "original": "No environment replication scripts (requirements, Dockerfile, test runners)",
+      "updated": "Add requirements.txt, Dockerfile, run_test.sh, run_test.bat, setup.sh",
+      "fix_explanation": "Provide reproducible environment and test automation to make future maintenance easier."
+    }
+  ]
+}
