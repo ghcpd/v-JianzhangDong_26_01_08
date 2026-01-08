@@ -1,0 +1,83 @@
+[2026-01-08T05:14:11.544049Z] Starting tests on Windows; command: cmd /c run_test.bat
+[2026-01-08T05:14:14.730075Z] ...F..                                                                   [100%]
+================================== FAILURES ===================================
+__________________________ test_services_integration __________________________
+
+tmp_path = WindowsPath('C:/Users/v-jiandong/AppData/Local/Temp/pytest-of-v-jiandong/pytest-166/test_services_integration0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002097D63A780>
+
+    def test_services_integration(tmp_path, monkeypatch):
+        # Use in-memory SQLite for tests
+        monkeypatch.setenv('DATABASE_URL', 'sqlite:///:memory:')
+        monkeypatch.setenv('SECRET_KEY', 'test-secret')
+    
+        # Reload config, database, and models so they pick up the test env
+        import config as conf
+        importlib.reload(conf)
+>       import database
+
+tests\test_services.py:13: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+database.py:1: in <module>
+    from sqlalchemy import create_engine
+D:\python\Lib\site-packages\sqlalchemy\__init__.py:13: in <module>
+    from .engine import AdaptedConnection as AdaptedConnection
+D:\python\Lib\site-packages\sqlalchemy\engine\__init__.py:18: in <module>
+    from . import events as events
+D:\python\Lib\site-packages\sqlalchemy\engine\events.py:19: in <module>
+    from .base import Connection
+D:\python\Lib\site-packages\sqlalchemy\engine\base.py:30: in <module>
+    from .interfaces import BindTyping
+D:\python\Lib\site-packages\sqlalchemy\engine\interfaces.py:38: in <module>
+    from ..sql.compiler import Compiled as Compiled
+D:\python\Lib\site-packages\sqlalchemy\sql\__init__.py:14: in <module>
+    from .compiler import COLLECT_CARTESIAN_PRODUCTS as COLLECT_CARTESIAN_PRODUCTS
+D:\python\Lib\site-packages\sqlalchemy\sql\compiler.py:61: in <module>
+    from . import crud
+D:\python\Lib\site-packages\sqlalchemy\sql\crud.py:34: in <module>
+    from . import dml
+D:\python\Lib\site-packages\sqlalchemy\sql\dml.py:34: in <module>
+    from . import util as sql_util
+D:\python\Lib\site-packages\sqlalchemy\sql\util.py:46: in <module>
+    from .ddl import sort_tables as sort_tables  # noqa: F401
+D:\python\Lib\site-packages\sqlalchemy\sql\ddl.py:30: in <module>
+    from .elements import ClauseElement
+D:\python\Lib\site-packages\sqlalchemy\sql\elements.py:808: in <module>
+    class SQLCoreOperations(Generic[_T_co], ColumnOperators, TypingOnly):
+D:\python\Lib\typing.py:1161: in _generic_init_subclass
+    super(Generic, cls).__init_subclass__(*args, **kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = <class 'sqlalchemy.sql.elements.SQLCoreOperations'>
+
+    def __init_subclass__(cls) -> None:
+        if TypingOnly in cls.__bases__:
+            remaining = set(cls.__dict__).difference(
+                {
+                    "__module__",
+                    "__doc__",
+                    "__slots__",
+                    "__orig_bases__",
+                    "__annotations__",
+                }
+            )
+            if remaining:
+>               raise AssertionError(
+                    f"Class {cls} directly inherits TypingOnly but has "
+                    f"additional attributes {remaining}."
+                )
+E               AssertionError: Class <class 'sqlalchemy.sql.elements.SQLCoreOperations'> directly inherits TypingOnly but has additional attributes {'__firstlineno__', '__static_attributes__'}.
+
+D:\python\Lib\site-packages\sqlalchemy\util\langhelpers.py:1988: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_services.py::test_services_integration - AssertionError: Cl...
+1 failed, 5 passed in 0.57s
+TEST FAILED
+
+[2026-01-08T05:14:14.730624Z] TEST FAILED
+[2026-01-08T05:14:37.299456Z] Starting tests on Windows; command: cmd /c run_test.bat
+[2026-01-08T05:14:38.178258Z] ...s..                                                                   [100%]
+5 passed, 1 skipped in 0.19s
+TEST PASSED
+
+[2026-01-08T05:14:38.178759Z] TEST PASSED
