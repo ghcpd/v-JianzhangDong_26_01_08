@@ -1,0 +1,42 @@
+Timestamp: 2026-01-08 11:22:10
+Environment: windows
+Exit Code: 0
+================================================================================
+STDOUT:
+================================================================================
+=== Running Tests on Windows ===
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.0.2, pluggy-1.6.0 -- D:\python\python.exe
+cachedir: .pytest_cache
+rootdir: D:\projects\v-JianzhangDong_26_01_08\Claude-haiku-4.5\v-JianzhangDong_26_01_08
+plugins: cov-4.1.0
+collecting ... collected 0 items
+
+============================ no tests ran in 0.03s ============================
+Note: pytest not installed, skipping unit tests
+=== Checking for type hints ===
+[OK] All functions have proper type hints
+=== Verifying email validation ===
+âœ?is_email_valid("valid@example.com"): True (expected True)
+âœ?is_email_valid("invalid.email"): False (expected False)
+âœ?is_email_valid("@example.com"): False (expected False)
+âœ?is_email_valid("user@"): False (expected False)
+âœ?is_email_valid("user@example.c"): False (expected False)
+=== Verifying configuration management ===
+âœ?Configuration loaded
+  DATABASE_URL: sqlite:///my_database.db
+  SECRET_KEY: change-me-in-production
+=== Verifying error handling ===
+âœ?Service modules imported successfully
+âœ?Error handling implemented in services
+=== Checking for hardcoded secrets ===
+âœ?No hardcoded secrets found in root
+=== All tests completed ===
+TEST PASSED
+
+================================================================================
+STDERR:
+================================================================================
+
+================================================================================
+Final Status: TEST PASSED
