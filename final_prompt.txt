@@ -1,0 +1,246 @@
+You are an experienced software engineer with good coding practices. Your task is to identify all technical debt issues present in the codebase, fix them, generate cross-platform environment replication and testing infrastructure, and verify all fixes through automated testing.
+
+## Role & Objective
+
+Act as a senior software engineer performing a comprehensive technical debt audit and remediation. Your goal is to analyze the codebase, document all issues, implement fixes, create reproducible environment setups, build automated testing infrastructure, and verify that all technical debt has been resolved.
+
+## Step-by-Step Instructions
+
+### 1. Technical Debt Identification and Documentation
+
+Scan all source files in the workspace and identify all technical debt issues including but not limited to:
+- Security vulnerabilities (hardcoded secrets, unsafe configurations)
+- Data integrity issues (improper data types, missing constraints)
+- Code quality problems (poor error handling, resource leaks, anti-patterns)
+- Maintainability issues (missing documentation, fragile code, coupling)
+
+Create a structured JSON file named `report.json` with the following exact format:
+```json
+{
+  "summary": {
+    "total_issues": <integer>,
+    "critical": <integer>,
+    "high": <integer>,
+    "medium": <integer>,
+    "low": <integer>
+  },
+  "details": [
+    {
+      "id": <integer>,
+      "file": "path/to/file.py",
+      "line_numbers": [<list of integers>],
+      "original": "<exact original code>",
+      "updated": "<exact fixed code>",
+      "fix_explanation": "<detailed explanation of the fix>"
+    }
+  ]
+}
+```
+
+### 2. Fix All Technical Debt
+
+Implement all identified fixes directly in the codebase:
+- Apply security fixes (externalize secrets, secure configurations)
+- Fix data integrity issues (correct data types, add constraints)
+- Improve code quality (proper error handling, resource management)
+- Enhance maintainability (clear patterns, proper abstractions)
+
+Ensure all fixes are production-ready and follow industry best practices.
+
+### 3. Generate Cross-Platform Environment Replication Scripts
+
+Create the following files for environment setup:
+
+**requirements.txt**:
+- List all Python dependencies with appropriate version constraints
+- Include testing frameworks (pytest, etc.)
+
+**Dockerfile**:
+- Multi-stage build for optimal image size
+- Install all dependencies from requirements.txt
+- Set up working directory and expose necessary ports
+- Include health checks if applicable
+
+**setup.sh** (for Linux/macOS):
+- Create virtual environment
+- Install dependencies from requirements.txt
+- Set up any necessary environment variables
+- Initialize database or other required resources
+- Make the script executable and idempotent
+
+### 4. Create Cross-Platform Test Execution Scripts
+
+**run_test.sh** (for Linux/macOS):
+- Activate virtual environment
+- Run pytest with appropriate flags
+- Must be executable (chmod +x)
+- Exit with appropriate status codes (0 for success, non-zero for failure)
+
+**run_test.bat** (for Windows):
+- Activate virtual environment (Windows syntax)
+- Run pytest with appropriate flags
+- Exit with appropriate status codes
+
+Both scripts should:
+- Run all tests in the `tests/` directory
+- Display clear output
+- Return exit code 0 on success, non-zero on failure
+
+### 5. Implement Automatic Test Execution Script
+
+Create `auto_test.py` that:
+
+**Environment Detection**:
+- Detect the current platform (Windows/Linux/macOS/Docker)
+- Use `platform.system()` or equivalent for detection
+
+**Test Execution**:
+- Run the appropriate test script based on detected platform:
+  - Windows: execute `run_test.bat`
+  - Linux/macOS: execute `run_test.sh`
+  - Docker: execute tests within container context
+
+**Logging**:
+- Create `logs/` directory if it doesn't exist
+- Save all output to `logs/test_run.log`
+- Include ISO 8601 timestamp at the start of each test run
+- Capture both stdout and stderr from test execution
+- Append a final status line based on test script exit code:
+  - If exit code is 0: append "TEST PASSED"
+  - If exit code is non-zero: append "TEST FAILED"
+
+**Exit Behavior**:
+- Exit with the same status code as the underlying test script
+- This allows auto_test.py to be used in CI/CD pipelines
+
+### 6. Generate Comprehensive README.md
+
+Create a `README.md` file with the following sections:
+
+**Overview**:
+- Brief description of the project
+- Summary of technical debt remediation performed
+
+**Generated Files**:
+- List all generated files with their purpose:
+  - `report.json`: Technical debt analysis and fixes
+  - `requirements.txt`: Python dependencies
+  - `Dockerfile`: Container image definition
+  - `setup.sh`: Linux/macOS environment setup
+  - `run_test.sh`: Linux/macOS test runner
+  - `run_test.bat`: Windows test runner
+  - `auto_test.py`: Cross-platform automated test orchestrator
+  - `logs/test_run.log`: Test execution logs
+
+**Environment Setup Instructions**:
+
+For Linux/macOS:
+```bash
+chmod +x setup.sh
+./setup.sh
+```
+
+For Windows (PowerShell):
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+For Docker:
+```bash
+docker build -t <image-name> .
+docker run -it <image-name>
+```
+
+**Running Tests**:
+
+Manual test execution:
+- Linux/macOS: `./run_test.sh`
+- Windows: `run_test.bat`
+
+Automatic cross-platform test execution:
+```bash
+python auto_test.py
+```
+
+**Checking Test Results**:
+- Test logs are saved to `logs/test_run.log`
+- Each test run includes a timestamp
+- Look for final status line: `TEST PASSED` or `TEST FAILED`
+- On Linux/macOS: `tail -n 50 logs/test_run.log`
+- On Windows: `Get-Content logs/test_run.log -Tail 50`
+
+**Test Verification**:
+- Explain that tests verify all technical debt fixes
+- Describe what passing tests indicate (all issues resolved)
+- Describe what failing tests mean (issues remain or regressions introduced)
+
+### 7. Execute Automated Tests
+
+After generating all files and implementing all fixes:
+- Run `python auto_test.py` to execute the test suite
+- Verify that tests pass and log shows "TEST PASSED"
+- If tests fail, analyze failures and fix issues before completing
+
+## Output Specification
+
+The following files must be created or updated:
+
+1. **report.json** - Structured JSON with technical debt analysis
+2. **Updated source files** - All technical debt fixes applied
+3. **requirements.txt** - Python dependencies with versions
+4. **Dockerfile** - Container definition
+5. **setup.sh** - Linux/macOS setup script (executable)
+6. **run_test.sh** - Linux/macOS test runner (executable)
+7. **run_test.bat** - Windows test runner
+8. **auto_test.py** - Cross-platform test orchestrator
+9. **README.md** - Comprehensive documentation
+10. **logs/test_run.log** - Test execution log (created by auto_test.py)
+
+## Constraints & Preferences
+
+**Code Quality**:
+- Follow PEP 8 for Python code
+- Use type hints where appropriate
+- Include docstrings for functions and classes
+- Handle errors gracefully with appropriate exception handling
+
+**Security**:
+- Never hardcode secrets or credentials
+- Use environment variables for sensitive configuration
+- Follow principle of least privilege
+- Validate all external inputs
+
+**Testing**:
+- Write comprehensive tests using pytest
+- Achieve meaningful test coverage of fixed code
+- Tests should verify that technical debt issues are resolved
+- Use fixtures for test data and setup
+
+**Cross-Platform Compatibility**:
+- Scripts must work on Windows, Linux, and macOS
+- Use platform-agnostic Python code where possible
+- Provide platform-specific scripts where necessary
+
+**Documentation**:
+- Clear, concise, and actionable instructions
+- Include examples for all major operations
+- Document any prerequisites or assumptions
+
+## Quality Gates
+
+Before considering the task complete:
+
+✓ All source files have been scanned for technical debt
+✓ `report.json` contains complete and accurate issue documentation
+✓ All identified technical debt issues have been fixed in the codebase
+✓ All cross-platform setup scripts have been created and tested
+✓ Test scripts (`run_test.sh`, `run_test.bat`) execute successfully
+✓ `auto_test.py` correctly detects platform and runs appropriate tests
+✓ Test logs are written to `logs/test_run.log` with timestamp and status
+✓ `README.md` provides complete setup and usage instructions
+✓ Automated tests pass (log shows "TEST PASSED")
+✓ No regressions introduced by fixes
+
+Execute all steps in sequence and verify completion of each step before proceeding to the next. The task is complete only when all quality gates are satisfied and automated tests confirm that technical debt has been fully resolved.
