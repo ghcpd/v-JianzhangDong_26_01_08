@@ -1,0 +1,10 @@
+[2026-01-08T03:24:13.115636Z] Running: ['cmd', '/c', 'run_test.bat']
+..                                                                       [100%]
+============================== warnings summary ===============================
+tests/test_services.py::test_get_all_orders_returns_orders
+  D:\projects\v-JianzhangDong_26_01_08\oswe-mini-secondary\v-JianzhangDong_26_01_08\services\order_service.py:8: SAWarning: Dialect sqlite+pysqlite does *not* support Decimal objects natively, and SQLAlchemy must convert from floating point - rounding errors and other issues may occur. Please consider storing Decimal numbers as strings or integers on this platform for lossless storage.
+    orders = db.query(Order).all()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 0.07s
+[2026-01-08T03:24:14.212311Z] TEST PASSED

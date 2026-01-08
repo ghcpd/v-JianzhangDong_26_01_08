@@ -1,0 +1,83 @@
+{
+  "summary": {
+    "total_issues": 9,
+    "critical": 2,
+    "high": 3,
+    "medium": 2,
+    "low": 2
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "config.py",
+      "line_numbers": [2],
+      "original": "SECRET_KEY = \"super-secret-key\"",
+      "updated": "SECRET_KEY = os.environ.get(\"SECRET_KEY\", \"dev-secret-key\")",
+      "fix_explanation": "Removed hard-coded secret and fetch SECRET_KEY from environment variables with a safe default for development."
+    },
+    {
+      "id": 2,
+      "file": "database.py",
+      "line_numbers": [6,7,8,9,10,11],
+      "original": "def get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()",
+      "updated": "@contextmanager\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()",
+      "fix_explanation": "Changed the generator to a proper contextmanager to ensure DB sessions are always closed even when callers raise exceptions. Also added sqlite connect args and optional table creation."
+    },
+    {
+      "id": 3,
+      "file": "services/user_service.py",
+      "line_numbers": [3],
+      "original": "db = next(get_db())\nreturn [{\"id\": u.id, \"name\": u.name, \"email\": u.email} for u in db.query(User).all()]",
+      "updated": "with get_db() as db:\n    users = db.query(User).all()\n    return [{\"id\": u.id, \"name\": u.name, \"email\": u.email} for u in users]",
+      "fix_explanation": "Stop using next(get_db()) which leaks the generator; use the context manager so sessions are closed reliably."
+    },
+    {
+      "id": 4,
+      "file": "services/order_service.py",
+      "line_numbers": [3],
+      "original": "db = next(get_db())\nreturn [{\"id\": o.id, \"user_id\": o.user_id, \"amount\": o.amount} for o in db.query(Order).all()]",
+      "updated": "with get_db() as db:\n    orders = db.query(Order).all()\n    result = []\n    for o in orders:\n        amt = float(o.amount) if o.amount is not None else None\n        result.append({\"id\": o.id, \"user_id\": o.user_id, \"amount\": amt})\n    return result",
+      "fix_explanation": "Use context-managed DB sessions and convert Decimal monetary amounts to floats for JSON serialization."
+    },
+    {
+      "id": 5,
+      "file": "app.py",
+      "line_numbers": [15],
+      "original": "if __name__ == '__main__':\n    app.run(debug=True)",
+      "updated": "if __name__ == '__main__':\n    debug = os.environ.get(\"FLASK_DEBUG\", \"0\") == \"1\"\n    app.run(debug=debug, host=host, port=port)",
+      "fix_explanation": "Do not enable Flask debug mode by default. Make debug, host, and port configurable through environment variables."
+    },
+    {
+      "id": 6,
+      "file": "models.py",
+      "line_numbers": [10,11],
+      "original": "amount = Column(Float)",
+      "updated": "amount = Column(Numeric(12, 2), nullable=False)",
+      "fix_explanation": "Use Numeric (Decimal) for monetary values to avoid floating point rounding errors and add proper constraints."
+    },
+    {
+      "id": 7,
+      "file": "utils/validators.py",
+      "line_numbers": [1],
+      "original": "def is_email_valid(email):\n    return \"@\" in email",
+      "updated": "_EMAIL_RE = re.compile(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')\ndef is_email_valid(email: str) -> bool:\n    if not isinstance(email, str):\n        return False\n    return bool(_EMAIL_RE.match(email))",
+      "fix_explanation": "Stronger email validation using a simple regex and type checking."
+    },
+    {
+      "id": 8,
+      "file": "utils/helpers.py",
+      "line_numbers": [4],
+      "original": "def format_currency(amount):\n    return \"$\" + str(amount)",
+      "updated": "def format_currency(amount):\n    try:\n        return f\"${amount:,.2f}\"\n    except Exception:\n        return str(amount)",
+      "fix_explanation": "Format currency using 2 decimal places and thousands separators; add error handling."
+    },
+    {
+      "id": 9,
+      "file": "PROJECT",
+      "line_numbers": [],
+      "original": "No tests, no CI/test scripts, and no Docker/setup files present.",
+      "updated": "Added tests (tests/), run_test scripts, Dockerfile, requirements.txt, setup.sh, auto_test.py, and README.md.",
+      "fix_explanation": "Add test suite and automation scripts to make verification and environment replication straightforward."
+    }
+  ]
+}
