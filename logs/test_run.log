@@ -1,0 +1,11 @@
+[2026-01-08T02:45:19.362528Z] Return code: 0
+....                                                                     [100%]
+============================== warnings summary ===============================
+tests/test_services_and_app.py::test_service_and_endpoints
+  D:\projects\v-JianzhangDong_26_01_08\oswe-mini-m23a1s255-new\v-JianzhangDong_26_01_08\services\order_service.py:17: SAWarning: Dialect sqlite+pysqlite does *not* support Decimal objects natively, and SQLAlchemy must convert from floating point - rounding errors and other issues may occur. Please consider storing Decimal numbers as strings or integers on this platform for lossless storage.
+    rows = db.query(Order).order_by(Order.id).limit(limit).offset(offset).all()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 0.57s
+TEST PASSED
+

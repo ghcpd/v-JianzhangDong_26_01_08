@@ -1,0 +1,107 @@
+{
+  "summary": {
+    "total_issues": 12,
+    "critical": 4,
+    "high": 3,
+    "medium": 4,
+    "low": 1
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "app.py",
+      "line_numbers": [16],
+      "original": "if __name__ == '__main__':\n    app.run(debug=True)",
+      "updated": "if __name__ == '__main__':\n    init_db()\n    create_app().run(host=FLASK_HOST, port=FLASK_PORT, debug=FLASK_DEBUG)",
+      "fix_explanation": "Removed hard-coded debug mode and introduced an application factory + configurable host/port; added safe DB initialization for local development."
+    },
+    {
+      "id": 2,
+      "file": "config.py",
+      "line_numbers": [2],
+      "original": "SECRET_KEY = \"super-secret-key\"",
+      "updated": "SECRET_KEY: Final = os.environ.get(\"SECRET_KEY\", \"dev-secret-key-please-change\")",
+      "fix_explanation": "Secret is now read from environment with a non-secret local fallback; prevents committing secrets to source."
+    },
+    {
+      "id": 3,
+      "file": "models.py",
+      "line_numbers": [18],
+      "original": "amount = Column(Float)",
+      "updated": "amount = Column(Numeric(10, 2), nullable=False)",
+      "fix_explanation": "Switched from Float to fixed-precision Numeric to avoid monetary rounding errors."
+    },
+    {
+      "id": 4,
+      "file": "(no tests present)",
+      "line_numbers": [],
+      "original": "<no tests>",
+      "updated": "Added pytest suite under tests/ covering utils, services and endpoints",
+      "fix_explanation": "Introduced unit and integration tests to prevent regressions and to verify the debt fixes."
+    },
+    {
+      "id": 5,
+      "file": "database.py",
+      "line_numbers": [8,9,10,11],
+      "original": "def get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()",
+      "updated": "@contextmanager\ndef get_session():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()",
+      "fix_explanation": "Replaced generator-style session helper with a contextmanager and added init_db(); safer and clearer session lifecycle."
+    },
+    {
+      "id": 6,
+      "file": "services/user_service.py",
+      "line_numbers": [5],
+      "original": "db = next(get_db())\nreturn [{...} for u in db.query(User).all()]",
+      "updated": "with get_session() as db:\n    rows = db.query(User).order_by(User.id).limit(limit).offset(offset).all()\n    return [{...} for u in rows]",
+      "fix_explanation": "Avoided abusing a generator to obtain sessions and added pagination + input validation."
+    },
+    {
+      "id": 7,
+      "file": "services/order_service.py",
+      "line_numbers": [5],
+      "original": "db = next(get_db())\nreturn [{\"amount\": o.amount} for o in db.query(Order).all()]",
+      "updated": "with get_session() as db:\n    rows = db.query(Order).order_by(Order.id).limit(limit).offset(offset).all()\n    return [{\"amount\": float(Decimal(o.amount))} for o in rows]",
+      "fix_explanation": "Fixed session handling, added pagination, and normalized monetary values to avoid precision surprises."
+    },
+    {
+      "id": 8,
+      "file": "models.py",
+      "line_numbers": [17],
+      "original": "user_id = Column(Integer)",
+      "updated": "user_id = Column(Integer, ForeignKey(\"users.id\"), nullable=False, index=True)",
+      "fix_explanation": "Added referential integrity (foreign key) between orders and users."
+    },
+    {
+      "id": 9,
+      "file": "models.py",
+      "line_numbers": [10,11],
+      "original": "name = Column(String)\nemail = Column(String)",
+      "updated": "name = Column(String(200), nullable=False)\nemail = Column(String(320), nullable=False, unique=True)",
+      "fix_explanation": "Added sensible column limits and uniqueness for email to prevent data-quality issues."
+    },
+    {
+      "id": 10,
+      "file": "utils/helpers.py",
+      "line_numbers": [1,2,4,5],
+      "original": "def calculate_discount(amount, percent):\n    return amount * percent / 100\n\ndef format_currency(amount):\n    return \"$\" + str(amount)",
+      "updated": "def calculate_discount(amount, percent) -> Decimal: ...\ndef format_currency(amount) -> str: ...",
+      "fix_explanation": "Use Decimal for monetary math and produce consistently rounded, localized output."
+    },
+    {
+      "id": 11,
+      "file": "utils/validators.py",
+      "line_numbers": [1,2],
+      "original": "def is_email_valid(email):\n    return \"@\" in email",
+      "updated": "import re\n...\n_EMAIL_RE = re.compile(...)\ndef is_email_valid(email: str) -> bool: ...",
+      "fix_explanation": "Replaced a fragile check with a lightweight, well-tested regex used for form validation."
+    },
+    {
+      "id": 12,
+      "file": "(repo-wide) — env & automation",
+      "line_numbers": [],
+      "original": "<no requirements.txt, no Dockerfile, no test scripts, no auto_test.py>",
+      "updated": "Added requirements.txt, Dockerfile, setup.sh, run_test.sh, run_test.bat, auto_test.py",
+      "fix_explanation": "Added reproducible environment, containerization hint, and cross-platform test automation to make verification and onboarding repeatable."
+    }
+  ]
+}
